@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>菜谱管理</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="admin-page">
+
+<header>
+  <a class="btn" href="index.html">返回</a>
+  <h1>菜谱管理</h1>
+  <span style="width:40px"></span>
+</header>
+
+<div class="admin-section">
+  <h2>🔔 微信推送设置</h2>
+  <p style="color:#999;font-size:0.85rem;margin-bottom:12px">
+    1. 打开 <a href="https://sct.ftqq.com/" target="_blank" style="color:#e67e22">sct.ftqq.com</a> 微信扫码登录<br>
+    2. 获取 SendKey 后填入下方，下单后微信即可收到提醒
+  </p>
+  <div style="display:flex;gap:8px">
+    <input type="text" id="pushKeyInput" placeholder="粘贴 Server酱 SendKey..." style="flex:1;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:0.9rem;outline:none">
+    <button class="btn-primary" style="width:auto;margin:0;padding:10px 16px" onclick="savePushKey()">保存</button>
+  </div>
+  <p id="pushStatus" style="margin-top:8px;font-size:0.8rem;color:#27ae60"></p>
+</div>
+
+<div class="admin-section">
+  <h2>菜谱列表</h2>
+  <ul class="admin-recipe-list" id="adminRecipeList"></ul>
+</div>
+
+<div class="admin-section">
+  <h2 id="formTitle">新增菜谱</h2>
+
+  <div class="form-group">
+    <label>菜谱 ID（英文拼音）</label>
+    <input type="text" id="recipeId" placeholder="例如：hongshao-rou">
+  </div>
+  <div class="form-group">
+    <label>菜名</label>
+    <input type="text" id="recipeName" placeholder="例如：红烧肉">
+  </div>
+  <div class="form-group">
+    <label>简介</label>
+    <textarea id="recipeDesc" placeholder="一句话描述这道菜..."></textarea>
+  </div>
+  <div class="form-group">
+    <label>分类</label>
+    <input type="text" id="recipeCategory" placeholder="例如：猪肉, 豆蛋, 汤品, 主食, 凉菜...">
+  </div>
+  <div class="form-group">
+    <label>标签（逗号分隔）</label>
+    <input type="text" id="recipeTags" placeholder="例如：家常菜,猪肉,红烧">
+  </div>
+  <div class="form-group">
+    <label>菜品图片</label>
+    <input type="file" id="recipePhotos" accept="image/*" multiple>
+    <div class="photo-previews" id="photoPreviews"></div>
+  </div>
+
+  <div class="form-group">
+    <label>备菜清单</label>
+    <ul class="dynamic-list" id="ingredientList">
+      <li>
+        <input type="text" placeholder="食材名称" class="ing-name">
+        <input type="text" placeholder="用量" class="ing-amount">
+        <button class="btn-remove" onclick="removeItem(this)">✕</button>
+      </li>
+    </ul>
+    <button class="btn-add" onclick="addIngredient()">+ 添加食材</button>
+  </div>
+
+  <div class="form-group">
+    <label>做法步骤</label>
+    <ul class="dynamic-list" id="stepList">
+      <li>
+        <input type="text" placeholder="步骤描述" class="step-text" style="flex:3">
+        <input type="file" class="step-photo-file" accept="image/*">
+        <button class="btn-remove" onclick="removeItem(this)">✕</button>
+      </li>
+    </ul>
+    <button class="btn-add" onclick="addStep()">+ 添加步骤</button>
+  </div>
+
+  <input type="hidden" id="existingPhotos" value="[]">
+  <button class="btn-primary" id="saveBtn" onclick="saveRecipe()">保存菜谱</button>
+  <button class="btn-primary" id="editBtn" style="display:none" onclick="updateRecipe()">更新菜谱</button>
+  <button class="btn-cancel" id="cancelEditBtn" style="display:none;margin-top:8px;width:100%" onclick="cancelEdit()">取消编辑</button>
+</div>
+
+<script src="js/admin.js"></script>
+</body>
+</html>

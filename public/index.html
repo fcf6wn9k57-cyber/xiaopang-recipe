@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>小胖馋嘴店</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+  <h1>🍳 小胖馋嘴店</h1>
+  <div class="header-tabs">
+    <button class="tab-btn active" id="tabOrder" onclick="switchMode('order')">点菜</button>
+    <button class="tab-btn" id="tabKitchen" onclick="switchMode('kitchen')">厨房</button>
+  </div>
+  <a class="btn" href="admin.html">管理</a>
+</header>
+
+<!-- ===== 点菜模式 ===== -->
+<div class="mode-panel active" id="orderMode">
+  <div class="meituan-layout">
+    <aside class="cat-sidebar" id="catSidebar"></aside>
+    <section class="dish-panel" id="dishPanel">
+      <div class="empty">请选择左侧分类</div>
+    </section>
+  </div>
+
+  <div class="cart-bar" id="cartBar">
+    <div class="cart-left" onclick="showCartModal()">
+      <span class="cart-icon-wrap">
+        <span class="cart-badge" id="cartBadge">0</span>
+        🛒
+      </span>
+      <span class="cart-info" id="cartInfo">未选择菜品</span>
+    </div>
+    <button class="btn-order" id="btnOrder" disabled onclick="submitOrder()">一键下单</button>
+  </div>
+</div>
+
+<!-- ===== 厨房模式 ===== -->
+<div class="mode-panel" id="kitchenMode">
+  <div class="kitchen-toolbar">
+    <span class="kitchen-status" id="kitchenStatus">🟡 等待接单中...</span>
+    <span class="kitchen-count" id="kitchenCount">今日 0 单</span>
+  </div>
+  <div class="kitchen-order-list" id="kitchenOrderList">
+    <div class="empty">还没有新订单</div>
+  </div>
+</div>
+
+<!-- 购物车弹窗 -->
+<div class="modal-overlay" id="cartModal">
+  <div class="modal modal-cart">
+    <div class="cart-modal-header">
+      <h2>已选菜品</h2>
+      <button class="cart-clear" onclick="clearCart()">清空</button>
+    </div>
+    <ul class="cart-modal-list" id="cartModalList"></ul>
+    <div class="actions">
+      <button class="btn-cancel" onclick="closeCartModal()">继续点菜</button>
+      <button class="btn-confirm" onclick="closeCartModal();submitOrder()">去下单</button>
+    </div>
+  </div>
+</div>
+
+<!-- 备菜清单弹窗 -->
+<div class="modal-overlay" id="prepModal">
+  <div class="modal modal-prep">
+    <h2>📋 备菜如下</h2>
+    <div id="prepContent"></div>
+    <div class="actions">
+      <button class="btn-cancel" onclick="closePrepModal()">取消</button>
+      <button class="btn-confirm" onclick="confirmOrder()">确认下单</button>
+    </div>
+  </div>
+</div>
+
+<!-- 厨房端：订单详情弹窗 -->
+<div class="modal-overlay" id="orderDetailModal">
+  <div class="modal modal-kitchen">
+    <h2>📝 订单详情</h2>
+    <div id="orderDetailContent"></div>
+    <div class="actions">
+      <button class="btn-confirm" onclick="closeOrderDetail()">知道了</button>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
