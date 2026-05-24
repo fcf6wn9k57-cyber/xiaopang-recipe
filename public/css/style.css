@@ -1,4 +1,4 @@
-/* ===== 全局样式 ===== */
+﻿/* ===== 全局样式 ===== */
 :root {
   --primary: #e67e22;
   --primary-dark: #d35400;
@@ -465,54 +465,101 @@ header .btn:active { background: rgba(255,255,255,0.35); }
   max-width: 480px;
   text-align: left;
 }
+.modal-kitchen-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+  margin-bottom: 4px;
+}
+.modal-kitchen-header h2 {
+  margin-bottom: 0;
+}
+.modal-close-x {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: #f0f0f0;
+  border-radius: 50%;
+  font-size: 1rem;
+  color: #666;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.modal-close-x:active { background: #ddd; }
 #kitchenContent {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   flex: 1;
 }
+#orderDetailContent {
+  overflow-y: auto;
+  flex: 1;
+  padding-right: 4px;
+}
 .kitchen-dish {
-  margin-bottom: 20px;
-  padding: 16px;
-  background: #fafafa;
-  border-radius: 10px;
+  margin-bottom: 16px;
+  padding: 0;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
 }
 .kitchen-dish-name {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 700;
-  color: var(--primary);
-  margin-bottom: 10px;
+  color: #fff;
+  background: var(--primary);
+  padding: 12px 16px;
 }
 .kitchen-dish h4 {
   font-size: 0.85rem;
   color: #666;
-  margin: 10px 0 6px;
+  margin: 0;
+  padding: 12px 16px 4px;
 }
 .kitchen-dish .ing-list {
   list-style: none;
   font-size: 0.85rem;
+  padding: 0 16px 8px;
 }
 .kitchen-dish .ing-list li {
   display: flex;
   justify-content: space-between;
-  padding: 3px 0;
+  padding: 5px 0;
+  border-bottom: 1px solid #f5f5f5;
 }
+.kitchen-dish .ing-list li:last-child { border-bottom: none; }
 .kitchen-dish .step-list-k {
   list-style: none;
   font-size: 0.85rem;
+  padding: 0 16px 12px;
 }
 .kitchen-dish .step-list-k li {
-  padding: 6px 0;
-  border-bottom: 1px dotted #eee;
+  padding: 8px 0;
+  border-bottom: 1px solid #f5f5f5;
   display: flex;
-  gap: 8px;
+  gap: 10px;
+  align-items: flex-start;
 }
+.kitchen-dish .step-list-k li:last-child { border-bottom: none; }
 .kitchen-dish .step-list-k .step-num-k {
-  flex-shrink: 0;
-  width: 20px; height: 20px;
   background: var(--primary);
   color: #fff;
+  min-width: 22px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
   align-items: center;
   justify-content: center;
   font-size: 0.7rem;
@@ -542,13 +589,19 @@ header .btn:active { background: rgba(255,255,255,0.35); }
   -webkit-overflow-scrolling: touch;
   padding: 12px;
 }
+.kitchen-order-list .empty {
+  text-align: center;
+  color: #999;
+  padding: 40px 20px;
+  font-size: 0.95rem;
+}
 
 .order-card {
   background: #fff;
   border-radius: 12px;
   padding: 16px;
   margin-bottom: 12px;
-  box-shadow: var(--shadow);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
 }
 .order-card.order-new {
   border-left: 4px solid #27ae60;
@@ -595,6 +648,68 @@ header .btn:active { background: rgba(255,255,255,0.35); }
 }
 .btn-view-order:active { background: var(--primary-dark); }
 
+/* ===== 厨房确认/拒绝按钮 ===== */
+.order-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.btn-kitchen-confirm,
+.btn-kitchen-reject {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.btn-kitchen-confirm {
+  background: #27ae60;
+  color: #fff;
+}
+.btn-kitchen-confirm:active { background: #219a52; }
+.btn-kitchen-reject {
+  background: #eee;
+  color: #999;
+}
+.btn-kitchen-reject:active { background: #ddd; }
+
+
+/* ===== 厨房区块 ===== */
+.kitchen-section {
+  margin-bottom: 16px;
+}
+.kitchen-section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 0 14px 10px;
+}
+.kitchen-divider {
+  height: 1px;
+  background: #eee;
+  margin: 0 14px 16px;
+}
+.status-pending {
+  display: inline-block;
+  background: #fff3cd;
+  color: #856404;
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-left: 6px;
+  font-weight: 500;
+}
+.status-confirmed {
+  display: inline-block;
+  background: #d4edda;
+  color: #155724;
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-left: 6px;
+  font-weight: 500;
+}
 /* ===== Toast ===== */
 .toast {
   position: fixed;
@@ -789,6 +904,76 @@ body.admin-page {
   overflow: auto;
 }
 
+/* ===== 订单记录 ===== */
+.order-records {
+  max-height: 500px;
+  overflow-y: auto;
+}
+.order-record-item {
+  background: #f9f9f9;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+}
+.order-record-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.order-record-date {
+  font-weight: 600;
+  color: #333;
+}
+.order-record-time {
+  color: #999;
+  font-size: 0.85rem;
+}
+.order-record-id {
+  margin-left: auto;
+  color: #bbb;
+  font-size: 0.8rem;
+}
+.order-record-dishes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.order-record-dish {
+  display: inline-block;
+  background: var(--primary);
+  color: #fff;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+}
+
+/* ===== 分页 ===== */
+.order-pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.btn-page {
+  padding: 8px 16px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: #333;
+  cursor: pointer;
+}
+.btn-page.disabled {
+  color: #ccc;
+  pointer-events: none;
+}
+.page-info {
+  font-size: 0.85rem;
+  color: #666;
+}
+
 /* ===== 后台管理 ===== */
 .admin-section {
   background: var(--card);
@@ -919,3 +1104,164 @@ body.admin-page {
   padding: 20px;
 }
 .page-hint a { color: var(--primary); }
+
+/* ===== 小游戏 ===== */
+.games-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 20px;
+}
+.games-menu-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 30px;
+  color: var(--text);
+}
+.games-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  width: 100%;
+  max-width: 420px;
+}
+.game-card {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 24px 12px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.game-card:active {
+  transform: scale(0.95);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+.game-card-icon { font-size: 2.5rem; margin-bottom: 10px; }
+.game-card-name { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+
+/* 游戏运行区 */
+.game-play-area {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+.game-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.btn-back {
+  background: none;
+  border: none;
+  font-size: 0.9rem;
+  color: var(--primary);
+  cursor: pointer;
+  padding: 4px 8px;
+}
+.game-title {
+  flex: 1;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.game-score {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--primary);
+}
+#gameCanvas {
+  flex: 1;
+  width: 100%;
+  display: block;
+  background: #1a1a2e;
+  touch-action: none;
+}
+
+/* 移动端方向键 */
+.game-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 14px 16px;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  -webkit-user-select: none;
+}
+.game-controls-row {
+  display: flex;
+  gap: 4px;
+}
+.btn-dpad {
+  width: 52px;
+  height: 52px;
+  border: none;
+  border-radius: 12px;
+  background: #f0f0f0;
+  font-size: 1.3rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.1s;
+}
+.btn-dpad:active { background: #ddd; }
+.btn-dpad.placeholder { visibility: hidden; }
+
+/* ===== 底部导航栏 ===== */
+.bottom-nav {
+  height: 48px;
+  display: flex;
+  background: #fff;
+  border-top: 1px solid #eee;
+  flex-shrink: 0;
+  z-index: 100;
+  box-shadow: 0 -1px 4px rgba(0,0,0,0.06);
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.nav-icon { font-size: 1.2rem; line-height: 1; }
+.nav-label {
+  font-size: 0.65rem;
+  margin-top: 2px;
+  color: #999;
+  font-weight: 400;
+}
+.nav-item.active .nav-label {
+  color: var(--primary);
+  font-weight: 600;
+}
+.nav-badge {
+  position: absolute;
+  top: 2px;
+  right: 50%;
+  transform: translateX(18px);
+  background: #e74c3c;
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 600;
+  min-width: 16px;
+  height: 16px;
+  line-height: 16px;
+  text-align: center;
+  border-radius: 8px;
+  padding: 0 4px;
+}

@@ -12,6 +12,7 @@ const io = new Server(server);
 
 const DATA_FILE = path.join(__dirname, 'data', 'recipes.json');
 const CONFIG_FILE = path.join(__dirname, 'data', 'config.json');
+const ORDER_FILE = path.join(__dirname, 'data', 'orders.json');
 const UPLOADS_DIR = path.join(__dirname, 'uploads');
 
 app.use(express.json());
@@ -55,6 +56,18 @@ function writeConfig(data) {
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(data, null, 2), 'utf-8');
 }
 
+function readOrders() {
+  if (!fs.existsSync(ORDER_FILE)) return [];
+  return JSON.parse(fs.readFileSync(ORDER_FILE, 'utf-8'));
+}
+
+function writeOrders(data) {
+  if (!fs.existsSync(path.dirname(ORDER_FILE))) {
+    fs.mkdirSync(path.dirname(ORDER_FILE), { recursive: true });
+  }
+  fs.writeFileSync(ORDER_FILE, JSON.stringify(data, null, 2), 'utf-8');
+}
+
 // 微信推送（Server酱 Turbo 版）
 function pushWeChat(title, content) {
   var config = readConfig();
@@ -71,10 +84,18 @@ function pushWeChat(title, content) {
       var chunks = [];
       res.on('data', function (c) { chunks.push(c); });
       res.on('end', function () {
-        try { resolve(JSON.parse(Buffer.concat(chunks).toString())); } catch (e) { resolve(true); }
+        var body = Buffer.concat(chunks).toString();
+        try {
+          var result = JSON.parse(body);
+          console.log('Server酱推送结果:', JSON.stringify(result));
+          resolve(result);
+        } catch (e) {
+          console.log('Server酱推送完成(非JSON):', body.slice(0, 100));
+          resolve(true);
+        }
       });
     });
-    req.on('error', function () { resolve(false); });
+    req.on('error', function (e) { console.error('Server酱推送失败:', e.message); resolve(false); });
     req.write(body);
     req.end();
   });
@@ -145,20 +166,89 @@ app.post('/api/config', (req, res) => {
   res.json({ ok: true, hasPushKey: !!config.pushKey });
 });
 
+
+// ---------- 订单记录 API ----------
+
+app.get('/api/orders', (req, res) => {
+  var orders = readOrders();
+  // 支持按状态筛选
+  if (req.query.status) {
+    orders = orders.filter(function (o) { return o.status === req.query.status; });
+  }
+  // 支持按日期筛选
+  if (req.query.date) {
+    orders = orders.filter(function (o) { return o.date === req.query.date; });
+  }
+  var page = parseInt(req.query.page) || 1;
+  var limit = parseInt(req.query.limit) || 50;
+  var start = (page - 1) * limit;
+  res.json({
+    data: orders.slice(start, start + limit),
+    total: orders.length,
+    page: page,
+    limit: limit
+  });
+});
+
+app.patch('/api/orders/:id', (req, res) => {
+  var orders = readOrders();
+  var id = parseInt(req.params.id);
+  var order = orders.find(function (o) { return o.id === id; });
+  if (!order) return res.status(404).json({ error: '订单不存在' });
+  if (req.body.status) order.status = req.body.status;
+  writeOrders(orders);
+  res.json(order);
+});
+
+app.delete('/api/orders/:id', (req, res) => {
+  var orders = readOrders();
+  var id = parseInt(req.params.id);
+  orders = orders.filter(function (o) { return o.id !== id; });
+  writeOrders(orders);
+  res.json({ ok: true });
+});
 // ---------- Socket.IO ----------
 
 io.on('connection', (socket) => {
   console.log('客户端已连接:', socket.id);
 
-  socket.on('order-recipes', (recipeIds) => {
-    const recipes = readRecipes();
-    const ordered = recipeIds.map(id => recipes.find(r => r.id === id)).filter(Boolean);
+  socket.on('order-recipes', (data) => {
+    var recipes = readRecipes();
+    var cart = data.cart || data;
+    var ordered = [];
+    if (data.cart) {
+      Object.keys(data.cart).forEach(function (id) {
+        var r = recipes.find(function (r) { return r.id === id; });
+        if (r) {
+          ordered.push({ id: r.id, name: r.name, quantity: data.cart[id], ingredients: r.ingredients, steps: r.steps });
+        }
+      });
+    } else {
+      ordered = (Array.isArray(data) ? data : []).map(function (id) { return recipes.find(function (r) { return r.id === id; }); }).filter(Boolean);
+    }
 
     // 广播到其他设备（厨房端）
     socket.broadcast.emit('new-order', ordered);
 
+    // 保存订单记录
+    var now = new Date();
+    var pad2 = function (n) { return n.toString().padStart(2, '0'); };
+    var dateStr = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+    var timeStr = pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ':' + pad2(now.getSeconds());
+    var orderRecord = {
+      id: Date.now(),
+      date: dateStr,
+      time: timeStr,
+      status: 'pending',
+      dishes: ordered.map(function (r) { return { id: r.id, name: r.name, quantity: r.quantity || 1 }; })
+    };
+    var orders = readOrders();
+    orders.unshift(orderRecord);
+    if (orders.length > 200) orders = orders.slice(0, 200);
+    writeOrders(orders);
+
     // 微信推送通知
-    var dishNames = ordered.map(function (r) { return r.name; }).join('、');
+    var dishNames = ordered.map(function (r) { return r.name + (r.quantity > 1 ? ' x' + r.quantity : ''); }).join('、');
     var ingSummary = ordered.map(function (r) {
       var ings = (r.ingredients || []).map(function (i) { return i.name + ' ' + i.amount; }).join(', ');
       return '【' + r.name + '】' + ings;

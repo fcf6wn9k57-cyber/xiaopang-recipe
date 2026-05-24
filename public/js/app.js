@@ -1,4 +1,4 @@
-// ===== 小胖馋嘴店 — 点菜 + 厨房双模式 =====
+﻿// ===== 小胖馋嘴店 — 点菜 + 厨房双模式 =====
 
 var socket = io();
 var recipes = [];
@@ -12,99 +12,188 @@ var catIcons = {
   '海鲜': '🦐', '豆蛋': '🥚', '蔬菜': '🥬', '汤品': '🍲', '主食': '🍚'
 };
 
+
+// ===== 工具函数 =====
+
+function getTodayStr() {
+  var now = new Date();
+  return now.getFullYear() + '-' + (now.getMonth() + 1).toString().padStart(2, '0') + '-' + now.getDate().toString().padStart(2, '0');
+}
+
+var pendingOrders = [];
+var todayOrders = [];
+
+async function loadKitchenOrders() {
+  var today = getTodayStr();
+  // 加载待处理订单
+  var pRes = await fetch('/api/orders?status=pending&date=' + today + '&limit=100');
+  var pResult = await pRes.json();
+  pendingOrders = pResult.data || [];
+  // 兼容老数据（无 status 字段）
+  if (pendingOrders.length === 0) {
+    var resAll = await fetch('/api/orders?date=' + today + '&limit=200');
+    var resultAll = await resAll.json();
+    pendingOrders = (resultAll.data || []).filter(function (o) { return !o.status || o.status === 'pending'; });
+  }
+  // 加载今日全部订单
+  var tRes = await fetch('/api/orders?date=' + today + '&limit=200');
+  var tResult = await tRes.json();
+  todayOrders = tResult.data || [];
+  // 兼容老数据（无 status 的也算已确认）
+  todayOrders = todayOrders.map(function (o) {
+    if (!o.status) o.status = 'confirmed';
+    return o;
+  });
+
+  updateKitchenBadge();
+  if (currentMode === 'kitchen') {
+    renderPendingOrders();
+    renderTodayOrders();
+  }
+}
+
+async function confirmKitchenOrder(id) {
+  await fetch('/api/orders/' + id, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'confirmed' })
+  });
+  // 从待处理移到今日下单
+  var order = pendingOrders.find(function (o) { return o.id === id; });
+  if (order) {
+    order.status = 'confirmed';
+    todayOrders.unshift(order);
+  }
+  pendingOrders = pendingOrders.filter(function (o) { return o.id !== id; });
+  updateKitchenBadge();
+  renderPendingOrders();
+  renderTodayOrders();
+}
+
+async function rejectKitchenOrder(id) {
+  if (!confirm('确定拒绝该订单？将从记录中删除')) return;
+  await fetch('/api/orders/' + id, { method: 'DELETE' });
+  pendingOrders = pendingOrders.filter(function (o) { return o.id !== id; });
+  todayOrders = todayOrders.filter(function (o) { return o.id !== id; });
+  updateKitchenBadge();
+  renderPendingOrders();
+  renderTodayOrders();
+}
 // ===== 模式切换 =====
 
 function switchMode(mode) {
   currentMode = mode;
-  document.getElementById('tabOrder').classList.toggle('active', mode === 'order');
-  document.getElementById('tabKitchen').classList.toggle('active', mode === 'kitchen');
+  document.getElementById('navOrder').classList.toggle('active', mode === 'order');
+  document.getElementById('navKitchen').classList.toggle('active', mode === 'kitchen');
+  document.getElementById('navGames').classList.toggle('active', mode === 'games');
   document.getElementById('orderMode').classList.toggle('active', mode === 'order');
   document.getElementById('kitchenMode').classList.toggle('active', mode === 'kitchen');
+  document.getElementById('gamesMode').classList.toggle('active', mode === 'games');
   if (mode === 'kitchen') {
-    renderKitchenOrders();
+    loadKitchenOrders();
+  }
+  if (mode !== 'games') {
+    stopCurrentGame();
+    backToGameMenu();
   }
 }
 
 // ===== Socket.IO — 厨房接单 =====
 
 socket.on('new-order', function (ordered) {
-  // 记录订单
-  var now = new Date();
-  var time = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
-  orders.unshift({
-    id: Date.now(),
-    time: time,
-    dishes: ordered
-  });
-
-  // 更新厨房状态
-  updateKitchenBadge();
-
-  // 如果当前在厨房模式，实时刷新列表
+  loadKitchenOrders();
   if (currentMode === 'kitchen') {
-    renderKitchenOrders();
     flashStatus('🟢 新订单！');
   } else {
-    // 在点菜模式，提示切换到厨房查看
     showToast('📨 新订单已送达厨房！');
-    document.getElementById('tabKitchen').style.animation = 'pulse 0.5s ease 3';
-    setTimeout(function () {
-      document.getElementById('tabKitchen').style.animation = '';
-    }, 1500);
   }
 });
 
 function updateKitchenBadge() {
-  document.getElementById('kitchenStatus').textContent = '🟢 有待处理订单';
-  document.getElementById('kitchenCount').textContent = '今日 ' + orders.length + ' 单';
+  if (pendingOrders.length > 0) {
+    document.getElementById('kitchenStatus').textContent = '🟢 有 ' + pendingOrders.length + ' 个待处理订单';
+  } else {
+    document.getElementById('kitchenStatus').textContent = '🟡 等待接单中...';
+  }
+  document.getElementById('kitchenCount').textContent = '今日共 ' + todayOrders.length + ' 单，' + pendingOrders.length + ' 单待处理';
+  var badge = document.getElementById('navKitchenBadge');
+  if (badge) {
+    if (pendingOrders.length > 0) {
+      badge.style.display = 'block';
+      badge.textContent = pendingOrders.length;
+    } else {
+      badge.style.display = 'none';
+    }
+  }
 }
 
 function flashStatus(msg) {
   var el = document.getElementById('kitchenStatus');
   el.textContent = msg;
   setTimeout(function () {
-    el.textContent = orders.length > 0 ? '🟢 有待处理订单' : '🟡 等待接单中...';
+    el.textContent = pendingOrders.length > 0 ? '🟢 有待处理订单' : '🟡 等待接单中...';
   }, 2000);
 }
 
 // ===== 厨房模式渲染 =====
 
-function renderKitchenOrders() {
-  var list = document.getElementById('kitchenOrderList');
-  if (orders.length === 0) {
-    list.innerHTML = '<div class="empty">还没有新订单</div>';
-    document.getElementById('kitchenStatus').textContent = '🟡 等待接单中...';
-    document.getElementById('kitchenCount').textContent = '今日 0 单';
+function renderPendingOrders() {
+  var list = document.getElementById('pendingOrderList');
+  if (pendingOrders.length === 0) {
+    list.innerHTML = '<div class="empty">暂无待处理订单</div>';
     return;
   }
-
-  updateKitchenBadge();
-
   var html = '';
-  orders.forEach(function (order, idx) {
-    html += '<div class="order-card' + (idx === 0 ? ' order-new' : '') + '">';
+  pendingOrders.forEach(function (order, idx) {
+    html += '<div class="order-card">';
     html += '<div class="order-card-head">';
     html += '<span class="order-time">' + order.time + '</span>';
-    html += '<span class="order-label">#' + (orders.length - idx) + '</span>';
+    html += '<span class="order-label">#' + order.id.toString().slice(-6) + '</span>';
     html += '</div>';
     html += '<div class="order-card-dishes">';
-    order.dishes.forEach(function (r) {
-      html += '<div class="order-dish-chip">' + r.name + '</div>';
+    (order.dishes || []).forEach(function (d) {
+      html += '<div class="order-dish-chip">' + d.name + (d.quantity > 1 ? ' x' + d.quantity : '') + '</div>';
     });
     html += '</div>';
-    html += '<button class="btn-view-order" onclick="viewOrderDetail(' + idx + ')">📋 查看做法与用料</button>';
+    html += '<button class="btn-view-order" onclick="viewOrderDetail(\'' + order.id + '\')">📋 查看用料与做法</button>';
+    html += '<div class="order-card-actions">';
+    html += '<button class="btn-kitchen-confirm" onclick="confirmKitchenOrder(' + order.id + ')">✅ 确认</button>';
+    html += '<button class="btn-kitchen-reject" onclick="rejectKitchenOrder(' + order.id + ')">❌ 拒绝</button>';
+    html += '</div>';
     html += '</div>';
   });
-
   list.innerHTML = html;
 }
 
-function viewOrderDetail(idx) {
-  var order = orders[idx];
+function renderTodayOrders() {
+  var list = document.getElementById('todayOrderList');
+  if (todayOrders.length === 0) {
+    list.innerHTML = '<div class="empty">今日暂无订单</div>';
+    return;
+  }
+  var html = '';
+  todayOrders.forEach(function (order) {
+    var statusLabel = order.status === 'pending' ? ' <span class="status-pending">待处理</span>' : ' <span class="status-confirmed">已确认</span>';
+    html += '<div class="order-card order-today">';
+    html += '<div class="order-card-head">';
+    html += '<span class="order-time">' + order.time + '</span>';
+    html += '<span class="order-label">#' + order.id.toString().slice(-6) + statusLabel + '</span>';
+    html += '</div>';
+    html += '<div class="order-card-dishes">';
+    (order.dishes || []).forEach(function (d) {
+      html += '<div class="order-dish-chip">' + d.name + (d.quantity > 1 ? ' x' + d.quantity : '') + '</div>';
+    });
+    html += '</div>';
+    html += '</div>';
+  });
+  list.innerHTML = html;
+}
+function viewOrderDetail(orderId) {
+  var order = pendingOrders.find(function(o) { return o.id == orderId; }) || todayOrders.find(function(o) { return o.id == orderId; });
   if (!order) return;
   var dishes = order.dishes;
 
-  var html = '<p style="color:#999;font-size:0.85rem;margin-bottom:12px">下单时间：' + order.time + '</p>';
+  var html = '<p style="color:#999;font-size:0.85rem;margin-bottom:12px">下单时间：' + order.time + ' 订单号：#' + order.id.toString().slice(-6) + '</p>';
   dishes.forEach(function (r) {
     html += '<div class="kitchen-dish">';
     html += '<div class="kitchen-dish-name">' + r.name + '</div>';
@@ -215,7 +304,6 @@ function renderDishes() {
     html += '<div class="dish-ctrl">';
     if (qty > 0) {
       html += '<button class="ctrl-btn ctrl-minus" onclick="event.stopPropagation();removeOne(\'' + r.id + '\')">−</button>';
-      html += '<span class="ctrl-qty">' + qty + '</span>';
     }
     html += '<button class="ctrl-btn ctrl-plus" onclick="event.stopPropagation();addOne(\'' + r.id + '\')">+</button>';
     html += '</div>';
@@ -347,17 +435,13 @@ function confirmOrder() {
   if (ids.length === 0) return;
   document.getElementById('prepModal').classList.remove('show');
 
-  // 本地也记录订单（同设备切到厨房模式也能看到）
-  var now = new Date();
-  var time = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
-  var orderedDishes = ids.map(function (id) { return recipes.find(function (r) { return r.id === id; }); }).filter(Boolean);
-  orders.unshift({ id: Date.now(), time: time, dishes: orderedDishes });
-  updateKitchenBadge();
-  if (currentMode === 'kitchen') renderKitchenOrders();
-
-  socket.emit('order-recipes', ids);
+  socket.emit('order-recipes', { cart: cart });
   showToast('已下单！厨房已收到通知 📨');
   clearCart();
+  // 延迟刷新厨房订单列表
+  setTimeout(function () {
+    loadKitchenOrders();
+  }, 500);
 }
 
 // ===== 工具函数 =====
@@ -369,6 +453,79 @@ function showToast(msg) {
   document.body.appendChild(el);
   setTimeout(function () { el.remove(); }, 2500);
 }
+
+// ===== 小游戏 =====
+var currentGame = null;
+var currentGameName = null;
+var gameScriptEl = null;
+
+function startGame(name) {
+  currentGameName = name;
+  document.getElementById('gamesMenu').style.display = 'none';
+  document.getElementById('gamePlayArea').style.display = 'flex';
+  var titles = { tetris: '俄罗斯方块', match3: '消消乐', snake: '贪吃蛇' };
+  document.getElementById('gameTitle').textContent = titles[name] || name;
+  document.getElementById('gameScore').textContent = '得分: 0';
+
+  if (gameScriptEl) { gameScriptEl.remove(); }
+
+  gameScriptEl = document.createElement('script');
+  gameScriptEl.src = 'js/games/' + name + '.js';
+  gameScriptEl.onload = function () {
+    var canvas = document.getElementById('gameCanvas');
+    currentGame = window.Game;
+    currentGame.init(canvas, setGameScore);
+    renderDpad(name);
+    currentGame.start();
+  };
+  document.body.appendChild(gameScriptEl);
+}
+
+function backToGameMenu() {
+  stopCurrentGame();
+  document.getElementById('gamesMenu').style.display = 'flex';
+  document.getElementById('gamePlayArea').style.display = 'none';
+  document.getElementById('gameControls').innerHTML = '';
+  if (gameScriptEl) { gameScriptEl.remove(); gameScriptEl = null; }
+  currentGameName = null;
+}
+
+function stopCurrentGame() {
+  if (currentGame && currentGame.stop) { currentGame.stop(); }
+  currentGame = null;
+}
+
+function setGameScore(score) {
+  document.getElementById('gameScore').textContent = '得分: ' + score;
+}
+
+function renderDpad(gameName) {
+  if (gameName === 'tetris') {
+    document.getElementById('gameControls').innerHTML =
+      '<div class="game-controls-row"><button class="btn-dpad placeholder"></button><button class="btn-dpad" ontouchstart="handleGameBtn(event,\'ArrowUp\')" onmousedown="handleGameBtn(event,\'ArrowUp\')">▲</button><button class="btn-dpad placeholder"></button></div>' +
+      '<div class="game-controls-row"><button class="btn-dpad" ontouchstart="handleGameBtn(event,\'ArrowLeft\')" onmousedown="handleGameBtn(event,\'ArrowLeft\')">◀</button><button class="btn-dpad" ontouchstart="handleGameBtn(event,\'ArrowDown\')" onmousedown="handleGameBtn(event,\'ArrowDown\')">▼</button><button class="btn-dpad" ontouchstart="handleGameBtn(event,\'ArrowRight\')" onmousedown="handleGameBtn(event,\'ArrowRight\')">▶</button></div>' +
+      '<div style="margin-top:4px"><button class="btn-dpad" style="width:auto;padding:0 20px;font-size:0.85rem;font-weight:600" ontouchstart="handleGameBtn(event,\' \')" onmousedown="handleGameBtn(event,\' \')">旋转</button></div>';
+  } else if (gameName === 'match3') {
+    document.getElementById('gameControls').innerHTML = '<p style="color:#999;font-size:0.8rem">点击相邻两个宝石交换位置，三连消即可得分</p>';
+  } else if (gameName === 'snake') {
+    document.getElementById('gameControls').innerHTML =
+      '<div class="game-controls-row"><button class="btn-dpad placeholder"></button><button class="btn-dpad" ontouchstart="handleGameBtn(event,\'ArrowUp\')" onmousedown="handleGameBtn(event,\'ArrowUp\')">▲</button><button class="btn-dpad placeholder"></button></div>' +
+      '<div class="game-controls-row"><button class="btn-dpad" ontouchstart="handleGameBtn(event,\'ArrowLeft\')" onmousedown="handleGameBtn(event,\'ArrowLeft\')">◀</button><button class="btn-dpad" ontouchstart="handleGameBtn(event,\'ArrowDown\')" onmousedown="handleGameBtn(event,\'ArrowDown\')">▼</button><button class="btn-dpad" ontouchstart="handleGameBtn(event,\'ArrowRight\')" onmousedown="handleGameBtn(event,\'ArrowRight\')">▶</button></div>';
+  }
+}
+
+function handleGameBtn(e, key) {
+  e.preventDefault();
+  if (currentGame && currentGame.handleKey) {
+    currentGame.handleKey(key);
+  }
+}
+
+document.addEventListener('keydown', function (e) {
+  if (currentMode !== 'games' || !currentGame || !currentGame.handleKey) return;
+  e.preventDefault();
+  currentGame.handleKey(e.key);
+});
 
 // ===== 初始化 =====
 loadRecipes();

@@ -310,6 +310,55 @@ async function savePushKey() {
   }
 }
 
+// ===== 订单记录 =====
+
+var orderPage = 1;
+var orderPageSize = 5;
+
+async function loadOrders(page) {
+  if (page) orderPage = page;
+  var res = await fetch('/api/orders?status=confirmed&page=' + orderPage + '&limit=' + orderPageSize);
+  var result = await res.json();
+  var orders = result.data || [];
+  var total = result.total || 0;
+  var totalPages = Math.ceil(total / orderPageSize) || 1;
+  var container = document.getElementById('orderRecords');
+  document.getElementById('orderTotal').textContent = '(共 ' + total + ' 单)';
+
+  if (orders.length === 0) {
+    container.innerHTML = '<p style="color:#999;text-align:center;padding:20px">暂无订单记录</p>';
+    document.getElementById('orderPager').style.display = 'none';
+    return;
+  }
+
+  var html = '';
+  orders.forEach(function (order) {
+    html += '<div class="order-record-item">';
+    html += '<div class="order-record-head">';
+    html += '<span class="order-record-date">' + order.date + '</span>';
+    html += '<span class="order-record-time">' + order.time + '</span>';
+    html += '<span class="order-record-id">#' + order.id + '</span>';
+    html += '</div>';
+    html += '<div class="order-record-dishes">';
+    order.dishes.forEach(function (d) {
+      html += '<span class="order-record-dish">' + d.name + (d.quantity > 1 ? ' x' + d.quantity : '') + '</span>';
+    });
+    html += '</div>';
+    html += '</div>';
+  });
+
+  container.innerHTML = html;
+
+  var pager = document.getElementById('orderPager');
+  pager.style.display = 'flex';
+  var prevDisabled = orderPage <= 1 ? ' disabled' : '';
+  var nextDisabled = orderPage >= totalPages ? ' disabled' : '';
+  pager.innerHTML = '<button class="btn-page"' + prevDisabled + ' onclick="loadOrders(' + (orderPage - 1) + ')">← 上一页</button>' +
+    '<span class="page-info">' + orderPage + ' / ' + totalPages + '</span>' +
+    '<button class="btn-page"' + nextDisabled + ' onclick="loadOrders(' + (orderPage + 1) + ')">下一页 →</button>';
+}
+
 // 初始化
 loadRecipeList();
 loadPushConfig();
+loadOrders();

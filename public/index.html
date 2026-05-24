@@ -10,10 +10,6 @@
 
 <header>
   <h1>🍳 小胖馋嘴店</h1>
-  <div class="header-tabs">
-    <button class="tab-btn active" id="tabOrder" onclick="switchMode('order')">点菜</button>
-    <button class="tab-btn" id="tabKitchen" onclick="switchMode('kitchen')">厨房</button>
-  </div>
   <a class="btn" href="admin.html">管理</a>
 </header>
 
@@ -42,10 +38,53 @@
 <div class="mode-panel" id="kitchenMode">
   <div class="kitchen-toolbar">
     <span class="kitchen-status" id="kitchenStatus">🟡 等待接单中...</span>
-    <span class="kitchen-count" id="kitchenCount">今日 0 单</span>
+    <span class="kitchen-count" id="kitchenCount"></span>
   </div>
-  <div class="kitchen-order-list" id="kitchenOrderList">
-    <div class="empty">还没有新订单</div>
+
+  <div class="kitchen-section">
+    <h3 class="kitchen-section-title">🔔 待处理订单</h3>
+    <div class="kitchen-order-list" id="pendingOrderList">
+      <div class="empty">暂无待处理订单</div>
+    </div>
+  </div>
+
+  <div class="kitchen-divider"></div>
+
+  <div class="kitchen-section kitchen-section-today">
+    <h3 class="kitchen-section-title">📋 本日下单</h3>
+    <div class="kitchen-order-list" id="todayOrderList">
+      <div class="empty">今日暂无订单</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 小游戏 ===== -->
+<div class="mode-panel" id="gamesMode">
+  <div class="games-menu" id="gamesMenu">
+    <div class="games-menu-title">🎮 小游戏</div>
+    <div class="games-grid">
+      <div class="game-card" onclick="startGame('tetris')">
+        <div class="game-card-icon">🧱</div>
+        <div class="game-card-name">俄罗斯方块</div>
+      </div>
+      <div class="game-card" onclick="startGame('match3')">
+        <div class="game-card-icon">💎</div>
+        <div class="game-card-name">消消乐</div>
+      </div>
+      <div class="game-card" onclick="startGame('snake')">
+        <div class="game-card-icon">🐍</div>
+        <div class="game-card-name">贪吃蛇</div>
+      </div>
+    </div>
+  </div>
+  <div class="game-play-area" id="gamePlayArea" style="display:none">
+    <div class="game-header">
+      <button class="btn-back" onclick="backToGameMenu()">← 返回</button>
+      <span class="game-title" id="gameTitle"></span>
+      <span class="game-score" id="gameScore">得分: 0</span>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+    <div class="game-controls" id="gameControls"></div>
   </div>
 </div>
 
@@ -79,13 +118,32 @@
 <!-- 厨房端：订单详情弹窗 -->
 <div class="modal-overlay" id="orderDetailModal">
   <div class="modal modal-kitchen">
-    <h2>📝 订单详情</h2>
+    <div class="modal-kitchen-header">
+      <h2>📝 订单详情</h2>
+      <button class="modal-close-x" onclick="closeOrderDetail()">✕</button>
+    </div>
     <div id="orderDetailContent"></div>
     <div class="actions">
-      <button class="btn-confirm" onclick="closeOrderDetail()">知道了</button>
+      <button class="btn-confirm" onclick="closeOrderDetail()">关闭</button>
     </div>
   </div>
 </div>
+
+<nav class="bottom-nav" id="bottomNav">
+  <div class="nav-item active" id="navOrder" onclick="switchMode('order')">
+    <span class="nav-icon">🍽️</span>
+    <span class="nav-label">点菜</span>
+  </div>
+  <div class="nav-item" id="navKitchen" onclick="switchMode('kitchen')">
+    <span class="nav-icon">👨‍🍳</span>
+    <span class="nav-label">厨房</span>
+    <span class="nav-badge" id="navKitchenBadge" style="display:none"></span>
+  </div>
+  <div class="nav-item" id="navGames" onclick="switchMode('games')">
+    <span class="nav-icon">🎮</span>
+    <span class="nav-label">小游戏</span>
+  </div>
+</nav>
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="js/app.js"></script>
